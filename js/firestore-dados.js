@@ -291,7 +291,8 @@ async function escreverFirestore(acao, b) {
         id: id, componente: b.componente || null, tarefa: b.tarefa || null,
         ult_km: _num(b.ult_km), ult_data: b.ult_data || null,
         freq_km: _num(b.freq_km), freq_dias: _num(b.freq_dias),
-        obs: b.obs || null, materiais: b.materiais || null
+        obs: b.obs || null, materiais: b.materiais || null,
+        criticidade: b.criticidade || null   // seg | mec | est ; vazio = automática
       });
       return { ok: true };
     }
@@ -300,7 +301,8 @@ async function escreverFirestore(acao, b) {
         componente: b.componente || null, tarefa: b.tarefa || null,
         ult_km: _num(b.ult_km), ult_data: b.ult_data || null,
         freq_km: _num(b.freq_km), freq_dias: _num(b.freq_dias),
-        obs: b.obs || null, materiais: b.materiais || null
+        obs: b.obs || null, materiais: b.materiais || null,
+        criticidade: b.criticidade || null   // seg | mec | est ; vazio = automática
       }, { merge: true });
       return { ok: true };
     }

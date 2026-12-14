@@ -3,6 +3,8 @@ const $=s=>document.querySelector(s);
 const RELES={esq:[["R1", "Relé de desligamento do sistema de ar condicionado"], ["R2", "Relé do dispositivo de partida a frio"], ["R3/R4", "Unidade de controle do espelho retrovisor dobrável"], ["R5", "Relé da luz de neblina"], ["R6", "Relé de controle do desembaçador do vidro traseiro"], ["R7", "Relé de lavagem e limpeza intermitente automática"], ["R8", "Relé de alívio de contato X"], ["R9", "Relé do ventilador de ar fresco e do radiador"], ["R10", "Relé do ventilador do radiador de 2ª velocidade"], ["R11", "Relé da bomba de combustível"], ["R12", "Relé da buzina de tom duplo"], ["R13", "Relé de alívio de contato X 2"], ["R14", "Unidade de controle de lavagem e limpeza intermitente automática"], ["R15", "Unidade de controle de lavagem e limpeza intermitente automática"], ["A", "Relé da luz de advertência de perigo"]],dir:[["R16", "Relé do motor de arranque"], ["R17", "Relé do motor de arranque 2"], ["R18", "Relé da bomba hidráulica da caixa de câmbio"]]};
 const CHECK={lub:[{"h": "Dobradiças das portas"}, {"k": "lub_1_1", "n": "Esquerdo dianteiro"}, {"k": "lub_1_2", "n": "Direito dianteiro"}, {"k": "lub_1_3", "n": "Esquerdo traseiro"}, {"k": "lub_1_4", "n": "Direito traseiro"}, {"k": "lub_1_5", "n": "Dobradiças do capô"}, {"h": "Canaleta dos vidros"}, {"k": "lub_2_1", "n": "Esquerdo dianteiro"}, {"k": "lub_2_2", "n": "Direito dianteiro"}, {"k": "lub_2_3", "n": "Esquerdo traseiro"}, {"k": "lub_2_4", "n": "Direito traseiro"}, {"h": "Trilhos dos bancos"}, {"k": "lub_3_1", "n": "Motorista"}, {"k": "lub_3_2", "n": "Passageiro"}, {"k": "lub_3_3", "n": "Engrenagens do Limpador de para-brisa"}, {"k": "lub_3_4", "n": "Borracha das portas"}, {"k": "lub_3_5", "n": "Borracha do porta-malas"}, {"h": "Fechaduras das portas"}, {"k": "lub_4_1", "n": "Esquerdo dianteiro"}, {"k": "lub_4_2", "n": "Direito dianteiro"}, {"k": "lub_4_3", "n": "Esquerdo traseiro"}, {"k": "lub_4_4", "n": "Direito traseiro"}, {"k": "lub_4_5", "n": "Câmbio"}, {"h": "Maçaneta interna das portas"}, {"k": "lub_5_1", "n": "Esquerdo dianteiro"}, {"k": "lub_5_2", "n": "Direito dianteiro"}, {"k": "lub_5_3", "n": "Esquerdo traseiro"}, {"k": "lub_5_4", "n": "Direito traseiro"}, {"h": "Maçaneta externa das portas"}, {"k": "lub_6_1", "n": "Esquerdo dianteiro"}, {"k": "lub_6_2", "n": "Direito dianteiro"}, {"k": "lub_6_3", "n": "Esquerdo traseiro"}, {"k": "lub_6_4", "n": "Direito traseiro"}],lim:[{"k": "lim_0_1", "n": "Terminais da bateria"}, {"k": "lim_0_2", "n": "Parafusos e porcas enferrujados"}, {"k": "lim_0_3", "n": "Botões e comandos elétricos"}, {"k": "lim_0_4", "n": "Contato da chave"}]};
 let KM=0, compAtivo='Todos', DADOS=null;
+// Categorias sugeridas no formulário de tarefa (além das que já existem nos dados).
+const CATEGORIAS=['Arrefecimento','Bateria','Combustível','Direção','Elétrica','Exterior','Freios','Interior','Motor','Outros','Pneu','Suspensão','Transmissão'];
 let CFG={url:localStorage.getItem('gs_url')||'', senha:localStorage.getItem('gs_senha')||''};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
@@ -106,7 +108,8 @@ function abrirAlertas(){
   const bloco=(titulo,cor,arr)=>arr.length?`<div class="alerta-grupo">
     <div class="alerta-cab" style="color:${cor}">${titulo} (${arr.length})</div>
     ${arr.map(item).join('')}</div>`:'';
-  const html=`<div class="alerta-lista">
+  const html=`<div class="alerta-nota">O sino avisa só de tarefas com periodicidade acima de 30 dias. As rotineiras aparecem apenas no Painel.</div>
+  <div class="alerta-lista">
     ${bloco('Vencidas','var(--red)',a.venc)}
     ${bloco('Vencem em até 15 dias','var(--amber)',a.d15)}
     ${bloco('Vencem em até 30 dias','var(--blue)',a.d30)}
@@ -126,57 +129,200 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
   ({dash:loadDash,todas:loadTodas,pend:loadPend,hist:loadHist,compras:loadCompras,ref:loadRef,corpo:loadCorpo})[b.dataset.v]();
 });
 
+// ---------- criticidade ----------
+// Cada tarefa tem um nível: segurança > mecânica > estética.
+// Se a tarefa não tiver o campo 'criticidade' salvo, o app sugere um pelo nome.
+const CRIT={
+  seg:{lbl:'Segurança',ord:0},
+  mec:{lbl:'Mecânica',ord:1},
+  est:{lbl:'Estética',ord:2}
+};
+function _semAcento(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+function critSugerida(t){
+  const s=_semAcento((t.componente||'')+' '+(t.tarefa||''));
+  if(/palheta|limpador|parabrisa|para-brisa/.test(s))return 'seg';          // visibilidade
+  if(/limpeza|limpar|cera|pretinho|revitaliz|aspira|polim|lavag|higieniz|cheiro|perfum/.test(s))return 'est';
+  if(/freio|pastilha|disco|direc|amortec|suspens|pneu|calibr|eixo|farol|lampada|luz|cinto|retrovisor|estepe/.test(s))return 'seg';
+  return 'mec';
+}
+function critDe(t){return CRIT[t.criticidade]?t.criticidade:critSugerida(t);}
+function critTag(t){const c=critDe(t);return `<span class="crit crit-${c}">${CRIT[c].lbl}</span>`;}
+// Ordena: criticidade primeiro, depois urgência (campo 'ordem' do cálculo).
+function ordCrit(a,b){return (CRIT[critDe(a)].ord-CRIT[critDe(b)].ord)||((a.ordem??9e9)-(b.ordem??9e9));}
+
+// ---------- texto de prazo ----------
+// Qual critério (km ou dias) disparou o status atual.
+function gatilhos(t){
+  const g={km:false,dias:false};
+  if(t.status==='Vencido'){
+    g.km=t.rest_km!=null&&t.rest_km<=0;
+    g.dias=t.rest_dias!=null&&t.rest_dias<=0;
+  }else if(t.status==='Próximo'){
+    g.km=t.rest_km!=null&&t.rest_km<=Math.max((num(t.freq_km)||0)*0.1,200);
+    g.dias=t.rest_dias!=null&&t.rest_dias<=15;
+  }
+  return g;
+}
+function prazoHtml(t){
+  const g=gatilhos(t);
+  let km='',dia='';
+  if(t.rest_km!=null){
+    const r=t.rest_km;
+    const txt=r<0?`passou <b>${fmt(-r)}</b> km`:(r===0?`vence <b>agora</b> (km)`:`faltam <b>${fmt(r)}</b> km`);
+    km=`<span class="${r<=0?'neg':''}${g.km?' gat':''}" ${g.km?'title="Este é o critério que disparou o alerta"':''}>${txt}</span>`;
+  }
+  if(t.rest_dias!=null){
+    const r=t.rest_dias;
+    const txt=r<0?`atrasada há <b>${fmt(-r)}</b> ${-r===1?'dia':'dias'}`:(r===0?`vence <b>hoje</b>`:`faltam <b>${fmt(r)}</b> ${r===1?'dia':'dias'}`);
+    dia=`<span class="${r<=0?'neg':''}${g.dias?' gat':''}" ${g.dias?'title="Este é o critério que disparou o alerta"':''}>${txt}</span>`;
+  }
+  return km+dia
+    +(t.prox_km!=null?`<span>próxima: <b>${fmt(t.prox_km)}</b> km</span>`:'')
+    +(t.prox_data?`<span>até <b>${fmtData(t.prox_data)}</b></span>`:'');
+}
+
 // ---------- card de tarefa ----------
+function _stClass(t){return t.status.toLowerCase().replace('ó','o');}
+function extraHtml(t){
+  return `${t.obs?`<div>📋 ${t.obs}</div>`:''}
+      ${t.materiais?`<div class="mat">🔧 ${t.materiais}</div>`:''}
+      <div style="color:var(--faint);margin-top:5px">Frequência: ${t.freq_km?fmt(t.freq_km)+' km':''} ${t.freq_dias?'/ '+fmt(t.freq_dias)+' dias':''} · Última: ${fmt(t.ult_km)} km em ${fmtData(t.ult_data)}</div>`;
+}
 function taskCard(t,full){
-  const st=t.status.toLowerCase().replace('ó','o');
-  const km=t.rest_km!=null?`<span class="${t.rest_km<0?'neg':''}">faltam <b>${fmt(t.rest_km)}</b> km</span>`:'';
-  const dia=t.rest_dias!=null?`<span class="${t.rest_dias<0?'neg':''}">faltam <b>${fmt(t.rest_dias)}</b> dias</span>`:'';
+  const st=_stClass(t);
   return `<div class="card ${st}" data-id="${t.id}">
     <div class="top">
-      <div><div class="comp">${t.componente||''}</div><div class="tk">${t.tarefa||''}</div></div>
+      <div><div class="comp">${t.componente||''} ${critTag(t)}</div><div class="tk">${t.tarefa||''}</div></div>
       <span class="badge ${st}">${t.status}</span>
     </div>
-    <div class="meta">${km}${dia}
-      ${t.prox_km!=null?`<span>próxima: <b>${fmt(t.prox_km)}</b> km</span>`:''}
-      ${t.prox_data?`<span>até <b>${fmtData(t.prox_data)}</b></span>`:''}
-    </div>
-    <div class="extra">
-      ${t.obs?`<div>📋 ${t.obs}</div>`:''}
-      ${t.materiais?`<div class="mat">🔧 ${t.materiais}</div>`:''}
-      <div style="color:var(--faint);margin-top:5px">Frequência: ${t.freq_km?fmt(t.freq_km)+' km':''} ${t.freq_dias?'/ '+fmt(t.freq_dias)+' dias':''} · Última: ${fmt(t.ult_km)} km em ${fmtData(t.ult_data)}</div>
-    </div>
+    <div class="meta">${prazoHtml(t)}</div>
+    <div class="extra">${extraHtml(t)}</div>
     <div class="acts">
       <button class="done" onclick="marcarFeita(${t.id})">✓ Fiz agora</button>
       ${full?`<button onclick="abrirTarefa(${t.id})">Editar</button>`:''}
-      <button class="more" onclick="toggleExtra(this)">${(t.obs||t.materiais)?'detalhes ▾':'info ▾'}</button>
+      <button class="more" onclick="toggleExtra(this)">detalhes ▾</button>
     </div>
   </div>`;
 }
+
+// ---------- agrupamento ----------
+// Tarefas que vencem no mesmo km (ou, sem km, na mesma data) viram um card só.
+function agrupar(lista){
+  const mapa=new Map();
+  lista.forEach(t=>{
+    const k=t.prox_km!=null?'k'+t.prox_km:(t.prox_data?'d'+t.prox_data:'i'+t.id);
+    if(!mapa.has(k))mapa.set(k,[]);
+    mapa.get(k).push(t);
+  });
+  const blocos=[...mapa.values()].map(ts=>{ts.sort(ordCrit);return ts;});
+  blocos.sort((a,b)=>ordCrit(a[0],b[0]));
+  return blocos;
+}
+window._grupos={};
+function grupoCard(ts){
+  const ref=ts.slice().sort((a,b)=>(a.ordem??9e9)-(b.ordem??9e9))[0];   // o mais urgente dá o prazo
+  const st=_stClass(ref);
+  const gid='g'+ts.map(t=>t.id).join('_');
+  window._grupos[gid]=ts.map(t=>t.id);
+  const todasInsp=ts.every(t=>/^inspe/i.test(_semAcento(t.tarefa)));
+  const titulo=todasInsp?`Inspeções`:`Tarefas no mesmo prazo`;
+  const itens=ts.map(t=>`<div class="sub ${_stClass(t)}">
+      <div class="sub-body">
+        <div class="sub-t">${t.tarefa||''}</div>
+        <div class="sub-c">${t.componente||''} ${critTag(t)}${t.status!==ref.status?` · <span class="badge ${_stClass(t)}">${t.status}</span>`:''}</div>
+        <div class="extra">${extraHtml(t)}</div>
+      </div>
+      <button class="sub-more" onclick="toggleExtra(this)" title="Detalhes">▾</button>
+      <button class="sub-done" onclick="marcarFeita(${t.id})" title="Fiz esta">✓</button>
+    </div>`).join('');
+  return `<div class="card grupo ${st}">
+    <div class="top">
+      <div><div class="comp">${ts.length} tarefas · ${critTag(ts[0])}</div><div class="tk">${titulo}</div></div>
+      <span class="badge ${st}">${ref.status}</span>
+    </div>
+    <div class="meta">${prazoHtml(ref)}</div>
+    <div class="subs">${itens}</div>
+    <div class="acts">
+      <button class="done" onclick="marcarGrupo('${gid}')">✓ Fiz todas (${ts.length})</button>
+    </div>
+  </div>`;
+}
+function renderBlocos(lista){
+  return agrupar(lista).map(b=>b.length>1?grupoCard(b):taskCard(b[0])).join('');
+}
 // Alterna o .extra do card a que o botão pertence (sem depender de id único).
 function toggleExtra(btn){
-  const card=btn.closest('.card');
-  if(card){const ex=card.querySelector('.extra');if(ex)ex.classList.toggle('show');}
+  const card=btn.closest('.sub, .card');
+  if(!card)return;
+  const ex=card.querySelector('.sub-body > .extra')||card.querySelector(':scope > .extra');
+  if(ex){
+    const on=ex.classList.toggle('show');
+    if(btn.classList.contains('more'))btn.textContent=on?'detalhes ▴':'detalhes ▾';
+    else btn.textContent=on?'▴':'▾';
+  }
 }
 
 // ---------- DASHBOARD ----------
 function loadDash(){
   const d=DADOS; if(!d)return;
+  window._grupos={};
+  const ehEst=t=>critDe(t)==='est';
+  const vCrit=d.vencidos.filter(t=>!ehEst(t)), vEst=d.vencidos.filter(ehEst);
   $('#sVenc').textContent=d.n_vencidos; $('#sProx').textContent=d.n_proximos;
   $('#sTot').textContent=d.total-d.n_vencidos-d.n_proximos;
+  const nSeg=d.vencidos.filter(t=>critDe(t)==='seg').length;
+  $('#sVencSub').textContent=nSeg?`${nSeg} de segurança`:'';
   $('#pVenc').textContent=d.n_vencidos; $('#pProx').textContent=d.n_proximos;
-  $('#listVenc').innerHTML=d.vencidos.length?d.vencidos.map(t=>taskCard(t)).join(''):'<div class="empty">Nada vencido. 👌</div>';
-  $('#listProx').innerHTML=d.proximos.length?d.proximos.map(t=>taskCard(t)).join(''):'<div class="empty">Nada chegando nos próximos dias.</div>';
+
+  let html=vCrit.length?renderBlocos(vCrit):'<div class="empty">Nada de segurança ou mecânica vencido. 👌</div>';
+  if(vEst.length){
+    const aberto=localStorage.getItem('estAberto')==='1';
+    html+=`<details class="dobra" ${aberto?'open':''} ontoggle="localStorage.setItem('estAberto',this.open?'1':'0')">
+      <summary><span>Estética e conveniência</span><span class="pill">${vEst.length}</span><span class="dobra-dica">vencidas, mas sem risco</span></summary>
+      ${renderBlocos(vEst)}
+    </details>`;
+  }
+  $('#listVenc').innerHTML=html;
+  $('#listProx').innerHTML=d.proximos.length?renderBlocos(d.proximos):'<div class="empty">Nada chegando nos próximos dias.</div>';
 }
 
 // ---------- TODAS ----------
+let critAtivo='todas';
 function loadTodas(){
   const _todas=DADOS.tarefas;
-  const comps=['Todos',...new Set(_todas.map(t=>t.componente).filter(Boolean))];
-  $('#compFilter').innerHTML=comps.map(c=>`<button class="${c===compAtivo?'on':''}" onclick="setComp('${c}')">${c}</button>`).join('');
-  const list=compAtivo==='Todos'?_todas:_todas.filter(t=>t.componente===compAtivo);
+  const comps=['Todos',...[...new Set(_todas.map(t=>t.componente).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))];
+  const crits=[['todas','Todas'],...Object.entries(CRIT).map(([k,v])=>[k,v.lbl])];
+  $('#compFilter').innerHTML=
+    `<div class="filter">${crits.map(([k,l])=>`<button class="${k===critAtivo?'on':''}" onclick="setCrit('${k}')">${l}</button>`).join('')}</div>
+     <div class="filter">${comps.map(c=>`<button class="${c===compAtivo?'on':''}" onclick="setComp('${c.replace(/'/g,"\\'")}')">${c}</button>`).join('')}</div>`;
+  let list=compAtivo==='Todos'?_todas:_todas.filter(t=>t.componente===compAtivo);
+  if(critAtivo!=='todas')list=list.filter(t=>critDe(t)===critAtivo);
   $('#listTodas').innerHTML=list.map(t=>taskCard(t,true)).join('')||'<div class="empty">Nenhuma tarefa.</div>';
 }
 function setComp(c){compAtivo=c;loadTodas()}
+function setCrit(c){critAtivo=c;loadTodas()}
+
+// ---------- marcar um grupo inteiro ----------
+function marcarGrupo(gid){
+  const ids=(window._grupos||{})[gid]||[];
+  const ts=ids.map(id=>DADOS.tarefas.find(x=>String(x.id)===String(id))).filter(Boolean);
+  if(!ts.length)return;
+  modalForm(`Registrar ${ts.length} manutenções`,`
+    <div class="fg"><label>Tarefas incluídas</label>
+      ${ts.map(t=>`<label class="mchk"><input type="checkbox" class="g_sel" value="${t.id}" checked> ${t.tarefa}</label>`).join('')}
+    </div>
+    <div class="frow">
+      <div class="fg"><label>KM na realização</label><input id="f_km" type="number" value="${Math.round(KM)}"></div>
+      <div class="fg"><label>Data</label><input id="f_data" type="date" value="${hoje()}"></div>
+    </div>`,
+    async()=>{
+      const sel=[...document.querySelectorAll('.g_sel:checked')].map(i=>i.value);
+      if(!sel.length){toast('Nenhuma tarefa marcada');const b=$('#mSave');b.disabled=false;b.textContent='Salvar';return;}
+      const km=$('#f_km').value,data=$('#f_data').value;
+      for(const id of sel){await call('marcar_feita',{id,km,data});}   // em sequência: ids do histórico não colidem
+      fecharModal();toast(`${sel.length} manutenções registradas ✓`);await recarregar();
+    });
+}
 
 // ---------- marcar feita ----------
 function marcarFeita(id){
@@ -195,11 +341,19 @@ function marcarFeita(id){
 // ---------- editar/criar tarefa ----------
 function abrirTarefa(id){
   const t=id?DADOS.tarefas.find(x=>String(x.id)===String(id)):{};
+  const cats=[...new Set([...CATEGORIAS,...DADOS.tarefas.map(x=>x.componente).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const sug=CRIT[critSugerida(t)].lbl;
   modalForm(id?'Editar tarefa':'Nova tarefa',`
     <div class="frow">
-      <div class="fg"><label>Componente</label><input id="f_comp" value="${t.componente||''}"></div>
+      <div class="fg"><label>Categoria</label><input id="f_comp" list="dlCats" value="${t.componente||''}">
+        <datalist id="dlCats">${cats.map(c=>`<option value="${c}">`).join('')}</datalist></div>
       <div class="fg"><label>Tarefa</label><input id="f_tarefa" value="${(t.tarefa||'').replace(/"/g,'&quot;')}"></div>
     </div>
+    <div class="fg"><label>Criticidade</label>
+      <select id="f_crit">
+        <option value="">Automática${id?` (sugerida: ${sug})`:''}</option>
+        ${Object.entries(CRIT).map(([k,v])=>`<option value="${k}" ${t.criticidade===k?'selected':''}>${v.lbl}</option>`).join('')}
+      </select></div>
     <div class="frow">
       <div class="fg"><label>Frequência (km)</label><input id="f_fkm" type="number" value="${t.freq_km||''}"></div>
       <div class="fg"><label>Frequência (dias)</label><input id="f_fdias" type="number" value="${t.freq_dias||''}"></div>
@@ -213,7 +367,7 @@ function abrirTarefa(id){
     async()=>{
       const body={id,componente:$('#f_comp').value,tarefa:$('#f_tarefa').value,freq_km:$('#f_fkm').value,
         freq_dias:$('#f_fdias').value,ult_km:$('#f_ukm').value,ult_data:$('#f_udata').value,
-        obs:$('#f_obs').value,materiais:$('#f_mat').value};
+        obs:$('#f_obs').value,materiais:$('#f_mat').value,criticidade:$('#f_crit').value};
       await call(id?'edit_tarefa':'add_tarefa',body);
       fecharModal();toast('Salvo ✓');await recarregar();
     }, id?async()=>{if(confirm('Excluir esta tarefa?')){await call('del_tarefa',{id});fecharModal();await recarregar();}}:null);
@@ -221,12 +375,17 @@ function abrirTarefa(id){
 
 // ---------- PENDÊNCIAS ----------
 function loadPend(){
-  const np=DADOS.nao_programadas;
-  $('#listNaoProg').innerHTML=np.map(n=>`<div class="row">
+  // Prioridade = velocidade × urgência × praticidade (1 a 125). Maior primeiro.
+  const np=DADOS.nao_programadas.slice().sort((a,b)=>(b.prioridade||0)-(a.prioridade||0));
+  const nivel=p=>p>=60?['Alta','var(--red)','rgba(229,72,77,.14)']:(p>=27?['Média','var(--amber)','rgba(242,165,22,.13)']:['Baixa','var(--muted)','var(--panel-2)']);
+  $('#listNaoProg').innerHTML=(np.length?`<div class="prio-nota">Prioridade = velocidade × urgência × praticidade (máx. 125)</div>`:'')+(np.map(n=>{
+    const [lbl,cor,bg]=nivel(n.prioridade||0);
+    const det=`vel. ${fmt(n.velocidade)} · urg. ${fmt(n.urgencia)} · prat. ${fmt(n.praticidade)}`;
+    return `<div class="row">
     <div class="chk" onclick="resolverNP(${n.id})" title="Marcar como resolvido">✓</div>
-    <div class="body"><div class="t">${n.tarefa}</div>${n.obs?`<div class="s">${n.obs}</div>`:''}</div>
-    <span class="prio" style="background:rgba(242,165,22,.13);color:var(--amber)">${n.prioridade}</span>
-    <button class="x" onclick="delNP(${n.id})">×</button></div>`).join('')||'<div class="empty">Nenhuma pendência.</div>';
+    <div class="body"><div class="t">${n.tarefa}</div>${n.obs?`<div class="s">${n.obs}</div>`:''}<div class="meta">${det}</div></div>
+    <span class="prio" style="background:${bg};color:${cor}" title="Prioridade ${lbl.toLowerCase()} (${det})">${lbl} · ${n.prioridade}</span>
+    <button class="x" onclick="delNP(${n.id})">×</button></div>`;}).join('')||'<div class="empty">Nenhuma pendência.</div>');
   const ins=DADOS.inspecoes;
   $('#listInspec').innerHTML=ins.map(i=>`<div class="row">
     <div class="chk" onclick="resolverIns(${i.id})" title="Marcar como resolvido">✓</div>
@@ -485,21 +644,28 @@ function loadCompras(){
 
   // Sugestões: materiais das tarefas (texto livre), separados por vírgula,
   // que ainda não estão na lista de compras. Prioriza tarefas vencidas/próximas.
+  // Aninhadas por tarefa: um bloco por tarefa, com os materiais dentro.
+  // Quando uma tarefa lista vários códigos (ex.: filtros equivalentes), ficam juntos.
   const naLista=new Set(itens.map(c=>(c.nome||'').trim().toLowerCase()));
-  const sug=[];const vistos=new Set();
-  (DADOS.tarefas||[]).slice().sort((a,b)=>(a.ordem||9e9)-(b.ordem||9e9)).forEach(t=>{
+  const sug=[];const vistos=new Set();const blocos=[];
+  (DADOS.tarefas||[]).slice().sort((a,b)=>(a.ordem??9e9)-(b.ordem??9e9)).forEach(t=>{
     if(!t.materiais)return;
+    const mats=[];
     String(t.materiais).split(/[,;]/).map(s=>s.trim()).filter(Boolean).forEach(mat=>{
       const k=mat.toLowerCase();
       if(naLista.has(k)||vistos.has(k))return;
       vistos.add(k);
       sug.push({mat,tarefa:t.tarefa,status:t.status});
+      mats.push({mat,idx:sug.length-1});
     });
+    if(mats.length)blocos.push({t,mats});
   });
-  $('#listSugestoes').innerHTML=sug.length?sug.map((s,idx)=>`<div class="row">
-    <div class="body"><div class="t">${s.mat}</div>
-    <div class="s">de: ${s.tarefa}${s.status==='Vencido'?' · <span style="color:var(--red)">vencida</span>':s.status==='Próximo'?' · <span style="color:var(--amber)">próxima</span>':''}</div></div>
-    <button class="addbtn" style="padding:6px 12px;font-size:13px" onclick="addSugestao(${idx})">＋ Adicionar</button></div>`).join(''):'<div class="empty">Nenhum material pendente nas tarefas.</div>';
+  const stTxt=s=>s==='Vencido'?'<span style="color:var(--red)">vencida</span>':s==='Próximo'?'<span style="color:var(--amber)">próxima</span>':'<span style="color:var(--faint)">em dia</span>';
+  $('#listSugestoes').innerHTML=blocos.length?blocos.map(({t,mats})=>`<div class="sug-bloco">
+    <div class="sug-cab"><div class="t">${t.tarefa}</div><div class="s">${t.componente||''} · ${stTxt(t.status)}${mats.length>1?` · ${mats.length} itens`:''}</div></div>
+    ${mats.map(m=>`<div class="sug-item"><span class="mono-ish">${m.mat}</span>
+      <button class="addbtn" style="padding:5px 10px;font-size:12.5px" onclick="addSugestao(${m.idx})">＋</button></div>`).join('')}
+  </div>`).join(''):'<div class="empty">Nenhum material pendente nas tarefas.</div>';
   window._sugestoes=sug;   // guarda para addSugestao usar por índice
 }
 function abrirCompra(){
@@ -618,10 +784,18 @@ $('#kmEdit').onclick=()=>{
 
 // ---------- Sair / reconfigurar ----------
 $('#btnSair').onclick=()=>{
-  if(confirm('Desconectar deste aparelho? Você precisará informar a URL e a senha novamente. (Seus dados na planilha não são afetados.)')){
-    localStorage.removeItem('gs_url');localStorage.removeItem('gs_senha');location.reload();
+  if(confirm('Sair da conta Google neste aparelho? Seus dados continuam salvos na nuvem.')){
+    localStorage.removeItem('gs_url');localStorage.removeItem('gs_senha');   // restos da versão antiga
+    fbLogout().then(()=>location.reload()).catch(()=>location.reload());
   }
 };
+
+// ---------- app abre sem internet (service worker) ----------
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW não registrado:',e));
+  });
+}
 
 // ---------- modal ----------
 function modalForm(titulo,html,onSave,onDel){

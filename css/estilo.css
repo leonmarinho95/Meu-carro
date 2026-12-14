@@ -210,3 +210,58 @@ body.pronto .setup{display:none}
 .alerta-m{font-size:12px;color:var(--muted);margin-top:2px}
 .alerta-x{background:transparent;border:none;color:var(--faint);font-size:16px;cursor:pointer;padding:4px 6px;border-radius:8px;flex-shrink:0}
 .alerta-x:hover{color:var(--ink);background:var(--panel)}
+
+/* ================= melhorias v2 ================= */
+/* criticidade */
+.crit{display:inline-block;font-size:9.5px;letter-spacing:.06em;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px}
+.crit-seg{background:rgba(229,72,77,.16);color:#ff7b7f}
+.crit-mec{background:rgba(68,147,248,.15);color:#79b2ff}
+.crit-est{background:var(--panel-2);color:var(--muted)}
+.stat .l2{font-size:11px;color:#ff7b7f;margin-top:2px;font-weight:600;min-height:14px}
+
+/* critério que disparou o alerta */
+.card .meta .gat{background:rgba(229,72,77,.10);border-radius:5px;padding:0 6px;margin-left:-6px}
+.card.proximo .meta .gat{background:rgba(242,165,22,.12)}
+.card .meta .gat:not(.neg) b{color:var(--amber)}
+
+/* card de grupo (tarefas aninhadas) */
+.card.grupo .subs{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.card.grupo .sub{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:var(--panel-2);border-top:1px solid var(--line)}
+.card.grupo .sub:first-child{border-top:none}
+.card.grupo .sub-body{flex:1;min-width:0}
+.card.grupo .sub-t{font-size:14px;font-weight:600}
+.card.grupo .sub-c{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-top:1px}
+.card.grupo .sub-c .badge{font-size:10px;padding:1px 6px;border-radius:5px;letter-spacing:0;font-family:'JetBrains Mono'}
+.card.grupo .sub .extra{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
+.card.grupo .sub-more,.card.grupo .sub-done{flex-shrink:0;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:700}
+.card.grupo .sub-done{color:var(--green);border-color:rgba(63,185,80,.45)}
+.card.grupo .sub-done:hover{background:var(--green);color:#0d0f13}
+
+/* bloco dobrável (estética) */
+.dobra{margin-top:14px;border:1px dashed var(--line);border-radius:var(--r);padding:4px 10px}
+.dobra[open]{padding-bottom:10px}
+.dobra summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;padding:9px 2px;font-family:'Barlow Condensed';font-weight:700;font-size:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.dobra summary::-webkit-details-marker{display:none}
+.dobra summary::before{content:'▸';font-size:13px;transition:transform .15s}
+.dobra[open] summary::before{transform:rotate(90deg)}
+.dobra summary .pill{font-family:'JetBrains Mono';font-size:12px;background:var(--panel-2);color:var(--muted);padding:2px 9px;border-radius:20px;letter-spacing:0}
+.dobra .dobra-dica{margin-left:auto;font-family:'Inter';font-size:11.5px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--faint)}
+.dobra .card{margin-top:4px}
+
+/* modal: checkboxes do "Fiz todas" */
+.mchk{display:flex !important;align-items:center;gap:9px;font-size:14px !important;color:var(--ink) !important;padding:5px 0;cursor:pointer}
+.mchk input{width:auto;accent-color:var(--green)}
+
+/* pendências */
+.prio-nota{font-size:11.5px;color:var(--faint);margin:-4px 0 9px 2px}
+.prio{white-space:nowrap}
+
+/* compras: sugestões aninhadas por tarefa */
+.sug-bloco{background:var(--panel);border:1px solid var(--line);border-radius:11px;margin-bottom:9px;overflow:hidden}
+.sug-cab{padding:10px 14px 8px}
+.sug-cab .t{font-weight:600;font-size:14px}
+.sug-cab .s{color:var(--muted);font-size:12px;margin-top:1px}
+.sug-item{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:7px 10px 7px 14px;background:var(--panel-2);border-top:1px solid var(--line);font-size:13.5px}
+
+/* sino */
+.alerta-nota{font-size:12px;color:var(--faint);margin:-6px 0 12px}
