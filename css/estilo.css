@@ -270,28 +270,59 @@ body.pronto .setup{display:none}
 .diag-como{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:4px 14px;margin-bottom:12px;font-size:13px;color:var(--muted)}
 .diag-como summary{cursor:pointer;padding:8px 0;font-weight:600;color:var(--ink)}
 .diag-como ol{padding-left:18px;margin:2px 0 8px}
-.diag-como li{margin-bottom:4px}
+.diag-como li{margin-bottom:5px}
 .diag-como p{font-size:12px;color:var(--faint);margin-bottom:10px}
-.diag-resumo{display:flex;align-items:center;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 14px;margin-bottom:12px}
+.diag-resumo{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 14px;margin-bottom:12px}
 .diag-resumo div{display:flex;align-items:baseline;gap:4px;font-family:'JetBrains Mono';color:var(--muted)}
 .diag-resumo b{font-family:'Barlow Condensed';font-size:26px;color:var(--ink)}
 .diag-resumo div.r b{color:var(--red)}
 .diag-resumo span{font-family:'Inter';font-size:12px;margin-left:4px}
-.diag-resumo .addbtn{margin-left:auto}
+.diag-resumo .addbtn{margin-left:auto;white-space:nowrap}
 .diag-cx{margin-top:10px}
 .pill-red{background:rgba(229,72,77,.16) !important;color:var(--red) !important}
-.diag-mapa{margin:0 0 10px}
-.diag-mapa summary{cursor:pointer;font-size:12.5px;color:var(--accent);padding:4px 2px;list-style:none}
-.diag-mapa summary::-webkit-details-marker{display:none}
-.diag-mapa img{margin-top:6px}
 
+/* mapa clicável */
+.fmapa-scroll{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);margin-bottom:10px;-webkit-overflow-scrolling:touch}
+.fmapa{position:relative;width:100%;user-select:none}
+.fmapa img{width:100%;display:block}
+@media(max-width:700px){.fmapa-p{width:760px}.fmapa-m{width:600px}}
+.slot{position:absolute;border:2px solid rgba(255,255,255,.35);border-radius:5px;cursor:pointer;display:flex;align-items:flex-start;justify-content:center;transition:background .15s}
+.slot:hover{border-color:var(--accent)}
+.slot span{margin-top:-17px;font-family:'JetBrains Mono';font-size:11px;font-weight:700;color:#fff;background:rgba(13,15,19,.82);padding:0 4px;border-radius:4px;line-height:15px}
+.slot.s-sem{border-color:var(--green);background:rgba(63,185,80,.40)}
+.slot.s-com{border-color:var(--red);background:rgba(229,72,77,.45)}
+.slot.s-alvo{border-color:#fff;background:rgba(229,72,77,.8);box-shadow:0 0 0 3px var(--red)}
+.slot.s-sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent),0 0 16px var(--accent);animation:pulsa 1.2s ease-in-out infinite}
+.slot.s-sel span{background:var(--accent);color:#14171c}
+@keyframes pulsa{50%{box-shadow:0 0 0 5px var(--accent),0 0 24px var(--accent)}}
+.fmapa-dica{font-size:12px;color:var(--faint);margin:-2px 0 10px 2px}
+
+/* cartão do fusível selecionado */
+.fus-card{background:var(--panel-2);border:1px solid var(--accent);border-radius:11px;padding:11px 13px;margin-bottom:12px}
+.fus-card-top{display:flex;align-items:baseline;gap:7px}
+.fus-card-top b{font-family:'JetBrains Mono';font-size:20px;color:var(--accent)}
+.fus-card-top span{font-family:'JetBrains Mono';font-size:12px;color:var(--faint)}
+.fus-card-st{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.fus-card-x{font-size:20px;color:var(--faint);padding:0 4px}
+.fus-card-desc{font-size:13.5px;margin:4px 0 6px}
+.fus-card-acts{display:flex;gap:7px;margin-top:10px}
+.fc-b{flex:1;padding:9px 6px;border-radius:9px;border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--muted);background:var(--panel)}
+.fc-b.on-sem{background:var(--green);border-color:var(--green);color:#0d0f13}
+.fc-b.on-com{background:var(--red);border-color:var(--red);color:#fff}
+.fc-b.on-alvo{background:#fff;border-color:#fff;color:var(--red)}
+
+/* lista */
 .fus{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:7px}
 .fus.fus-sem{border-left-color:var(--green);opacity:.62}
 .fus.fus-com{border-left-color:var(--red);background:rgba(229,72,77,.07)}
+.fus.fus-alvo{border-left-color:#fff;background:rgba(229,72,77,.16)}
+.fus.fus-sel{outline:2px solid var(--accent);opacity:1}
 .fus.fus-apagado:not(.fus-com):not(.fus-sem) .fus-desc{color:var(--muted)}
-.fus-n{width:38px;flex-shrink:0;text-align:center;line-height:1.1}
+.fus-n{width:42px;flex-shrink:0;text-align:center;line-height:1.1;border-radius:8px;padding:2px 0}
+.fus-n:hover{background:var(--panel-2)}
 .fus-n b{display:block;font-family:'JetBrains Mono';font-size:17px;color:var(--accent)}
-.fus-n span{font-family:'JetBrains Mono';font-size:10.5px;color:var(--faint)}
+.fus-n span{display:block;font-family:'JetBrains Mono';font-size:10.5px;color:var(--faint)}
+.fus-n i{font-style:normal;font-size:10px}
 .fus-body{flex:1;min-width:0;cursor:pointer}
 .fus-desc{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fus-body.aberto .fus-desc{-webkit-line-clamp:unset;display:block}
@@ -301,14 +332,10 @@ body.pronto .setup{display:none}
 .t-chave,.t-vago{background:var(--panel-2);color:var(--faint)}
 .t-naomexer{background:rgba(229,72,77,.15);color:#ff7b7f}
 .fus-dica{font-size:11.5px;color:var(--faint)}
-.fus-ma{font-family:'JetBrains Mono';font-size:11.5px;font-weight:700;color:var(--red)}
 .fus-data{font-family:'JetBrains Mono';font-size:10.5px;color:var(--faint)}
 .fus-acts{display:flex;gap:5px;align-items:center;flex-shrink:0}
-.fus-mv{width:62px;padding:6px 7px;font-family:'JetBrains Mono';font-size:13px;text-align:right}
-.fus-b{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--muted)}
-.fus-b.sem.on{background:var(--green);border-color:var(--green);color:#0d0f13}
-.fus-b.com.on{background:var(--red);border-color:var(--red);color:#fff}
-@media(max-width:420px){.fus{flex-wrap:wrap}.fus-acts{width:100%;justify-content:flex-end;padding-left:48px}}
-.dobra .diag-mapa summary{font-family:'Inter';font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--accent);padding:2px 2px 6px}
-.dobra .diag-mapa summary::before{content:'🗺';transform:none !important;font-size:12px}
-.diag-resumo .addbtn{white-space:nowrap}
+.fus-b{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);font-weight:700;font-size:16px;color:var(--faint)}
+.fus-b.on-sem{background:var(--green);border-color:var(--green);color:#0d0f13}
+.fus-b.on-com{background:var(--red);border-color:var(--red);color:#fff}
+.fus-b.on-alvo{background:var(--red);border-color:#fff;color:#fff}
+.fus-b.alvo:not(.on-alvo){opacity:.55}

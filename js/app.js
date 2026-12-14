@@ -722,13 +722,16 @@ function refRows(rows){
 }
 
 // ---------- DIAGNÓSTICO DE FUGA DE CORRENTE ----------
-// Passa fusível por fusível: mede mV através do fusível (carro desligado e
-// módulos dormindo) e marca "sem corrente" ou "com corrente".
-// O estado fica na coleção checklist, com chaves "fus_p_<n>_<A>" / "fus_m_<n>_<A>".
+// Etapa 1: carro desligado, multímetro em V DC (preta no terra), vermelha nos
+//          pontos de teste do fusível -> 0 V (✓) ou 12 V (⚡ energizado).
+// Etapa 2: amperímetro em série no negativo; retira um ⚡ por vez; se a fuga
+//          cai, marca 🎯 (causa).
+// Estado na coleção checklist, chaves "fus_p_<n>_<A>" / "fus_m_<n>_<A>".
+// Posição de cada fusível nas fotos (% de x, y, largura, altura).
+const FUS_POS={p:{"1":[7.33,34.32,3.17,21.36],"2":[10.83,34.32,3.17,21.36],"3":[14.33,34.32,3.17,21.36],"4":[17.83,34.32,3.17,21.36],"5":[21.33,34.32,3.17,21.36],"6":[24.92,34.32,3.17,21.36],"7":[28.42,34.32,3.17,21.36],"8":[32.0,34.32,3.17,21.36],"9":[35.5,34.32,3.17,21.36],"10":[39.08,34.32,3.17,21.36],"11":[42.58,34.32,3.17,21.36],"12":[46.08,34.32,3.17,21.36],"13":[7.33,57.5,3.17,21.36],"14":[10.83,57.5,3.17,21.36],"15":[14.33,57.5,3.17,21.36],"16":[17.83,57.5,3.17,21.36],"17":[21.33,57.5,3.17,21.36],"18":[24.92,57.5,3.17,21.36],"19":[28.42,57.5,3.17,21.36],"20":[32.0,57.5,3.17,21.36],"21":[35.5,57.5,3.17,21.36],"22":[39.08,57.5,3.17,21.36],"23":[42.58,57.5,3.17,21.36],"24":[46.08,57.5,3.17,21.36],"25":[55.58,34.32,3.17,21.36],"26":[59.08,34.32,3.17,21.36],"27":[62.58,34.32,3.17,21.36],"28":[66.08,34.32,3.17,21.36],"29":[69.58,34.32,3.17,21.36],"30":[73.08,34.32,3.17,21.36],"31":[76.58,34.32,3.17,21.36],"32":[80.08,34.32,3.17,21.36],"33":[83.58,34.32,3.17,21.36],"34":[87.08,34.32,3.17,21.36],"35":[90.58,34.32,3.17,21.36],"36":[94.08,34.32,3.17,21.36],"37":[55.58,57.5,3.17,21.36],"38":[59.08,57.5,3.17,21.36],"39":[62.58,57.5,3.17,21.36],"40":[66.08,57.5,3.17,21.36],"41":[69.58,57.5,3.17,21.36],"42":[73.08,57.5,3.17,21.36],"43":[76.58,57.5,3.17,21.36],"44":[80.08,57.5,3.17,21.36],"45":[83.58,57.5,3.17,21.36],"46":[87.08,57.5,3.17,21.36],"47":[90.58,57.5,3.17,21.36],"48":[94.08,57.5,3.17,21.36]},m:{"13":[6.18,29.58,8.91,4.82],"12":[6.18,40.68,8.91,4.82],"11":[6.18,53.22,8.91,4.82],"9":[6.18,76.05,8.91,4.82],"8":[6.18,86.98,8.91,4.82],"7":[27.18,17.68,5.64,30.55],"5":[49.27,17.68,5.64,30.55],"4":[59.73,17.68,5.64,30.55],"3":[71.27,17.68,5.64,30.55],"2":[81.73,17.68,5.64,30.55],"1":[91.73,17.68,5.64,30.55]}};
 let _modoRef=localStorage.getItem('modoRef')||'ref';
 let _filtroDiag=localStorage.getItem('filtroDiag')||'todos';
-// Dicas fixas por caixa e número. 'chave' = só tem energia com a ignição ligada
-// (geralmente não causa fuga com o carro desligado).
+let _selFus=null;
 const DICA_FUS={
   p:{
     2:['susp','Painel/conveniência/rádio: suspeito se houver acessório instalado'],
@@ -744,28 +747,26 @@ const DICA_FUS={
     9:['vago','Câmbio automático: provavelmente vago'],
     13:['vago','Câmbio automático: provavelmente vago'],
     19:['vago','Câmbio automático: provavelmente vago'],
-    21:['naomexer','Airbag: meça, mas não retire'],
+    21:['naomexer','Airbag: pode medir, mas não retire'],
     18:['chave'],26:['chave'],29:['chave'],30:['chave'],33:['chave'],34:['chave'],
     37:['chave'],38:['chave'],42:['chave'],44:['chave'],45:['chave']
   },
   m:{
     1:['vago','Vago'],4:['vago','Vago'],8:['vago','Câmbio automático: provavelmente vago'],9:['vago','Câmbio automático: provavelmente vago'],
     2:['susp','Ventoinha 2ª velocidade: relé colado drena muito'],
-    5:['susp','Alimenta a caixa do painel: se acusar aqui e nada no painel, procure ligação direta'],
+    5:['susp','Alimenta a caixa do painel: se a fuga cai aqui e em nenhum do painel, há ligação direta'],
     7:['susp','Alternador: diodo em curto drena pela saída B+']
   }
 };
 const DICA_LBL={susp:'suspeito',chave:'só c/ chave',vago:'vago?',naomexer:'não retirar'};
-// Resistência aproximada do fusível lâmina (mΩ) para estimar mA a partir de mV.
-const R_FUS={2:60,3:35,5:17,7.5:11,10:8,15:5,20:3.7,25:2.9,30:2.3};
+const EST_LBL={sem:'✓ 0 V',com:'⚡ 12 V',alvo:'🎯 causa'};
 function _ampDe(tipo){const m=String(tipo||'').match(/(\d+(?:[.,]\d+)?)\s*A/);return m?Number(m[1].replace(',','.')):null;}
-function _maEstimado(mv,amp){const r=R_FUS[amp];if(mv==null||!r)return null;return Math.round(mv/r*1000);}
 function _listaFusiveis(){
   const r=DADOS.referencia||{};
   const mk=(cx,rows)=>(rows||[]).map(x=>{
     const n=String(x[1]||'').trim(),amp=_ampDe(x[0]);
     const chave=`fus_${cx}_${n}_${amp??''}`.replace(/[^\w]/g,'');
-    return {cx,n,amp,tipo:String(x[0]||'').replace(/\n/g,' '),desc:x[2]||'',chave,dica:(DICA_FUS[cx]||{})[n]||null};
+    return {cx,n,amp,desc:x[2]||'',chave,dica:(DICA_FUS[cx]||{})[n]||null};
   });
   return {p:mk('p',r.fusiveis_painel),m:mk('m',r.fusiveis_motor)};
 }
@@ -781,44 +782,62 @@ function setModoRef(m){
   if(m==='diag')renderDiag();
 }
 function setFiltroDiag(f){_filtroDiag=f;localStorage.setItem('filtroDiag',f);renderDiag();}
+function _botoesEstado(f,s){
+  const ener=s==='com'||s==='alvo';
+  return `<button class="fus-b ${s?'on-'+s:''}" onclick="ciclarFus('${f.chave}')" title="Toque para alternar: pendente → 0 V → 12 V">${s==='sem'?'✓':(ener?'⚡':'○')}</button>
+    ${ener?`<button class="fus-b alvo ${s==='alvo'?'on-alvo':''}" onclick="alvoFus('${f.chave}')" title="Retirei este fusível e a fuga caiu">🎯</button>`:''}`;
+}
 function renderDiag(){
   const L=_listaFusiveis(),E=_estadoFus();
   const todos=[...L.p,...L.m];
-  const st=f=>(E[f.chave]||{}).estado||null;
-  const nVer=todos.filter(st).length, nCom=todos.filter(f=>st(f)==='com').length;
-  const passa=f=>_filtroDiag==='todos'||(_filtroDiag==='pend'&&!st(f))||(_filtroDiag==='com'&&st(f)==='com')||(_filtroDiag==='susp'&&f.dica&&f.dica[0]==='susp');
+  const st=f=>(E[f.chave]||{}).estado||'';
+  const nVer=todos.filter(st).length;
+  const nCom=todos.filter(f=>st(f)==='com'||st(f)==='alvo').length;
+  const nAlvo=todos.filter(f=>st(f)==='alvo').length;
+  const passa=f=>_filtroDiag==='todos'||(_filtroDiag==='pend'&&!st(f))||(_filtroDiag==='com'&&(st(f)==='com'||st(f)==='alvo'))||(_filtroDiag==='susp'&&f.dica&&f.dica[0]==='susp');
+  const tags=f=>{const d=f.dica;return `${d?`<span class="fus-tag t-${d[0]}">${DICA_LBL[d[0]]}</span>`:''}${d&&d[1]?`<span class="fus-dica">${d[1]}</span>`:''}`;};
   const linha=f=>{
     const e=E[f.chave]||{},s=e.estado||'';
-    const mv=e.mv!=null&&e.mv!==''?e.mv:'';
-    const ma=_maEstimado(num(mv),f.amp);
     const d=f.dica;
-    return `<div class="fus ${s?'fus-'+s:''} ${d&&(d[0]==='chave'||d[0]==='vago')?'fus-apagado':''}" data-k="${f.chave}">
-      <div class="fus-n"><b>${f.n}</b><span>${f.amp!=null?f.amp+'A':''}</span></div>
+    return `<div class="fus ${s?'fus-'+s:''} ${_selFus===f.chave?'fus-sel':''} ${d&&(d[0]==='chave'||d[0]==='vago')?'fus-apagado':''}" id="row_${f.chave}">
+      <button class="fus-n" onclick="selFus('${f.chave}',true)" title="Mostrar na foto"><b>${f.n}</b><span>${f.amp!=null?f.amp+'A':''}</span><i>📍</i></button>
       <div class="fus-body" onclick="this.classList.toggle('aberto')">
         <div class="fus-desc">${f.desc}</div>
-        <div class="fus-tags">
-          ${d?`<span class="fus-tag t-${d[0]}">${DICA_LBL[d[0]]}</span>`:''}
-          ${d&&d[1]?`<span class="fus-dica">${d[1]}</span>`:''}
-          ${ma!=null&&num(mv)>0?`<span class="fus-ma">≈ ${fmt(ma)} mA</span>`:''}
-          ${e.data&&s?`<span class="fus-data">${fmtData(e.data)}</span>`:''}
-        </div>
+        <div class="fus-tags">${tags(f)}${e.data&&s?`<span class="fus-data">${fmtData(e.data)}</span>`:''}</div>
       </div>
-      <div class="fus-acts">
-        <input class="fus-mv" type="number" step="0.1" min="0" inputmode="decimal" placeholder="mV" value="${mv}"
-          onchange="setMvFus('${f.chave}',this.value)" title="Queda de tensão através do fusível (mV)">
-        <button class="fus-b sem ${s==='sem'?'on':''}" onclick="setEstFus('${f.chave}','sem')" title="Sem corrente (0 mV)">0</button>
-        <button class="fus-b com ${s==='com'?'on':''}" onclick="setEstFus('${f.chave}','com')" title="Com corrente: suspeito">⚡</button>
-      </div>
+      <div class="fus-acts">${_botoesEstado(f,s)}</div>
     </div>`;
+  };
+  const mapa=(img,lista,cx)=>{
+    const pos=FUS_POS[cx]||{};
+    const sel=lista.find(f=>f.chave===_selFus);
+    return `<div class="fmapa-scroll"><div class="fmapa fmapa-${cx}">
+      <img src="${img}" alt="" draggable="false">
+      ${lista.filter(f=>pos[f.n]).map(f=>{const p=pos[f.n],s=st(f);
+        return `<div class="slot ${s?'s-'+s:''} ${_selFus===f.chave?'s-sel':''}" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"
+          onclick="selFus('${f.chave}',false)" title="${f.n} · ${f.amp}A"><span>${f.n}</span></div>`;}).join('')}
+    </div></div>
+    ${sel?`<div class="fus-card" id="card_${cx}">
+      <div class="fus-card-top"><b>${sel.n}</b><span>${sel.amp!=null?sel.amp+'A':''}</span>
+        <div class="fus-card-st">${st(sel)?EST_LBL[st(sel)]:'pendente'}</div>
+        <button class="fus-card-x" onclick="selFus(null)">×</button></div>
+      <div class="fus-card-desc">${sel.desc}</div>
+      <div class="fus-tags">${tags(sel)}</div>
+      <div class="fus-card-acts">
+        <button class="fc-b ${st(sel)==='sem'?'on-sem':''}" onclick="setEstFus('${sel.chave}','sem')">✓ 0 V</button>
+        <button class="fc-b ${st(sel)==='com'?'on-com':''}" onclick="setEstFus('${sel.chave}','com')">⚡ 12 V</button>
+        <button class="fc-b ${st(sel)==='alvo'?'on-alvo':''}" onclick="setEstFus('${sel.chave}','alvo')" title="Retirei e a fuga caiu">🎯 Causa</button>
+      </div>
+    </div>`:`<div class="fmapa-dica">Toque num fusível da foto para ver o que ele faz e marcar.</div>`}`;
   };
   const caixa=(titulo,img,lista,cx)=>{
     const vis=lista.filter(passa);
-    const nv=lista.filter(st).length,nc=lista.filter(f=>st(f)==='com').length;
+    const nv=lista.filter(st).length,nc=lista.filter(f=>st(f)==='com'||st(f)==='alvo').length;
     const aberto=localStorage.getItem('diagCx_'+cx)!=='0';
     return `<details class="dobra diag-cx" ${aberto?'open':''} ontoggle="localStorage.setItem('diagCx_${cx}',this.open?'1':'0')">
       <summary><span>${titulo}</span><span class="pill">${nv}/${lista.length}</span>${nc?`<span class="pill pill-red">⚡ ${nc}</span>`:''}</summary>
-      <details class="diag-mapa"><summary>ver mapa da caixa</summary><img class="ref-img" src="${img}" alt="${titulo}"></details>
-      ${vis.length?vis.map(linha).join(''):'<div class="empty" style="padding:14px">Nada neste filtro.</div>'}
+      ${mapa(img,lista,cx)}
+      <div class="fus-lista">${vis.length?vis.map(linha).join(''):'<div class="empty" style="padding:14px">Nada neste filtro.</div>'}</div>
     </details>`;
   };
   const fb=(v,t)=>`<button class="${_filtroDiag===v?'on':''}" onclick="setFiltroDiag('${v}')">${t}</button>`;
@@ -826,53 +845,72 @@ function renderDiag(){
     <details class="diag-como">
       <summary>Como medir</summary>
       <ol>
-        <li>Carro desligado, portas e porta-malas fechados (engane a fechadura) e travado. Espere 30–45 min para os módulos dormirem.</li>
-        <li>Multímetro em <b>mV DC</b>, uma ponta em cada pontinho de teste no topo do <b>mesmo</b> fusível. Não retire o fusível.</li>
-        <li>Leu 0,0 → toque <b>0</b>. Leu qualquer valor → digite o mV (marca ⚡ sozinho).</li>
-        <li>Depois retire só os ⚡ e confira no amperímetro se a fuga total cai.</li>
+        <li><b>Etapa 1 — quem tem tensão.</b> Carro desligado e trancado, chave fora. Multímetro em <b>V DC</b>, ponta preta no terra (negativo da bateria ou lata), vermelha nos dois pontinhos de teste no topo do fusível.</li>
+        <li>0 V → <b>✓</b>. 12 V → <b>⚡</b> (circuito vivo com o carro desligado, candidato à fuga). Se der 12 V num pontinho e 0 V no outro, o fusível está queimado.</li>
+        <li><b>Etapa 2 — quem consome.</b> Amperímetro em série no negativo da bateria e espere uns 30 min para os módulos dormirem. Retire um ⚡ por vez: se a corrente cair, marque <b>🎯</b>.</li>
       </ol>
-      <p>Tags <i>só c/ chave</i> e <i>vago?</i> são palpites: esses circuitos raramente causam fuga com o carro desligado. O mA estimado é aproximado.</p>
+      <p>No mapa: toque num fusível para ver o que ele faz. Na lista: toque no número 📍 para achá-lo na foto. Tags <i>só c/ chave</i> e <i>vago?</i> são palpites.</p>
     </details>
     <div class="diag-resumo">
       <div><b>${nVer}</b>/${todos.length}<span>verificados</span></div>
-      <div class="${nCom?'r':''}"><b>${nCom}</b><span>com corrente</span></div>
+      <div class="${nCom?'r':''}"><b>${nCom}</b><span>com 12 V</span></div>
+      ${nAlvo?`<div class="r"><b>${nAlvo}</b><span>🎯 causa</span></div>`:''}
       <button class="addbtn" onclick="novaRodadaDiag()">↺ Nova rodada</button>
     </div>
-    <div class="filter">${fb('todos','Todos')}${fb('susp','Suspeitos')}${fb('pend','Pendentes')}${fb('com','Com corrente ⚡')}</div>
+    <div class="filter">${fb('todos','Todos')}${fb('susp','Suspeitos')}${fb('pend','Pendentes')}${fb('com','Com 12 V ⚡')}</div>
     ${caixa('Caixa do painel','img/fus_painel.jpg',L.p,'p')}
     ${caixa('Caixa do motor (bateria)','img/fus_motor.jpg',L.m,'m')}`;
 }
-function _setFusLocal(chave,estado,mv){
+// Seleciona um fusível: destaca na foto e na lista.
+// Vindo da lista (rolar=true) leva a tela até a foto; vindo da foto, mostra o cartão.
+function selFus(chave,rolar){
+  _selFus=(chave&&_selFus===chave&&!rolar)?null:chave;
+  renderDiag();
+  if(!_selFus)return;
+  const cx=_selFus.split('_')[1];
+  const det=document.querySelector(`.diag-cx:nth-of-type(${cx==='p'?1:2})`);
+  const slot=document.querySelector('.slot.s-sel');
+  if(slot){
+    // centraliza o fusível na rolagem horizontal da foto (celular)
+    const sc=slot.closest('.fmapa-scroll');
+    if(sc)sc.scrollLeft=slot.offsetLeft+slot.offsetWidth/2-sc.clientWidth/2;
+    if(rolar){
+      const y=sc.getBoundingClientRect().top+window.scrollY-($('header').offsetHeight+10);
+      window.scrollTo({top:y,behavior:'smooth'});
+    }
+  }
+}
+function _setFusLocal(chave,estado){
   if(!DADOS.checklist)DADOS.checklist=[];
   let c=DADOS.checklist.find(x=>x.chave===chave);
   if(!c){c={chave};DADOS.checklist.push(c);}
-  c.estado=estado;c.mv=mv;c.data=estado?hoje():null;
-}
-function _salvarFus(chave,estado,mv,antes){
-  _setFusLocal(chave,estado,mv);renderDiag();
-  call('set_fusivel',{chave,estado,mv,data:hoje()}).catch(()=>{
-    _setFusLocal(chave,antes.estado||null,antes.mv??null);renderDiag();toast('Falha ao salvar — tente de novo');
-  });
+  c.estado=estado||null;c.mv=null;c.data=estado?hoje():null;
 }
 function setEstFus(chave,estado){
-  const antes=Object.assign({},_estadoFus()[chave]||{});
-  const novo=antes.estado===estado?null:estado;              // tocar de novo desmarca
-  const mv=novo==='sem'?0:(novo===null?null:(antes.mv??null));
-  _salvarFus(chave,novo,mv,antes);
+  const antes=(_estadoFus()[chave]||{}).estado||null;
+  const novo=antes===estado?null:estado;                 // tocar de novo desmarca
+  _setFusLocal(chave,novo);renderDiag();
+  call('set_fusivel',{chave,estado:novo,mv:null,data:hoje()}).catch(()=>{
+    _setFusLocal(chave,antes);renderDiag();toast('Falha ao salvar — tente de novo');
+  });
 }
-function setMvFus(chave,v){
-  const antes=Object.assign({},_estadoFus()[chave]||{});
-  const mv=num(v);
-  const estado=mv===null?(antes.estado||null):(mv>0?'com':'sem');
-  _salvarFus(chave,estado,mv,antes);
+// Botão único da lista: pendente → 0 V → 12 V → pendente.
+function ciclarFus(chave){
+  const s=(_estadoFus()[chave]||{}).estado||'';
+  const prox={'':'sem',sem:'com',com:'',alvo:''}[s];
+  setEstFus(chave,prox||s);  // se prox vazio, setEstFus(s) desmarca
+}
+function alvoFus(chave){
+  const s=(_estadoFus()[chave]||{}).estado||'';
+  setEstFus(chave,s==='alvo'?'com':'alvo');
 }
 function novaRodadaDiag(){
   const E=_estadoFus();
-  const marcados=Object.values(E).filter(c=>c.estado||c.mv!=null);
+  const marcados=Object.values(E).filter(c=>c.estado);
   if(!marcados.length){toast('Nada para limpar');return;}
   if(!confirm(`Limpar as ${marcados.length} marcações para começar uma nova rodada?`))return;
-  marcados.forEach(c=>_setFusLocal(c.chave,null,null));
-  renderDiag();
+  marcados.forEach(c=>_setFusLocal(c.chave,null));
+  _selFus=null;renderDiag();
   Promise.all(marcados.map(c=>call('set_fusivel',{chave:c.chave,estado:null,mv:null})))
     .then(()=>toast('Nova rodada ✓')).catch(()=>{recarregar();toast('Falha ao limpar — recarregando');});
 }

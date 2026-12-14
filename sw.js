@@ -4,7 +4,7 @@
    - Bibliotecas externas versionadas (Firebase, jsPDF, fontes): cache primeiro.
    - Chamadas ao Firestore/login NÃO passam por aqui: o próprio Firebase
      já guarda os dados offline. */
-const VERSAO = 'garagem-v3';
+const VERSAO = 'garagem-v4';
 const SHELL = [
   './', './index.html', './manifest.json',
   './css/estilo.css',
