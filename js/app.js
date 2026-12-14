@@ -375,11 +375,13 @@ function abrirTarefa(id){
 
 // ---------- PENDÊNCIAS ----------
 function loadPend(){
-  // Prioridade = velocidade × urgência × praticidade (1 a 125). Maior primeiro.
-  const np=DADOS.nao_programadas.slice().sort((a,b)=>(b.prioridade||0)-(a.prioridade||0));
-  const nivel=p=>p>=60?['Alta','var(--red)','rgba(229,72,77,.14)']:(p>=27?['Média','var(--amber)','rgba(242,165,22,.13)']:['Baixa','var(--muted)','var(--panel-2)']);
-  $('#listNaoProg').innerHTML=(np.length?`<div class="prio-nota">Prioridade = velocidade × urgência × praticidade (máx. 125)</div>`:'')+(np.map(n=>{
-    const [lbl,cor,bg]=nivel(n.prioridade||0);
+  // Escala 1-5 em que 1 = mais rápido / mais urgente / mais prático.
+  // Pontuação = velocidade × urgência × praticidade (1 a 125): MENOR = mais prioritário.
+  const _p=n=>n.prioridade||999;
+  const np=DADOS.nao_programadas.slice().sort((a,b)=>_p(a)-_p(b));
+  const nivel=p=>p<=12?['Alta','var(--red)','rgba(229,72,77,.14)']:(p<=27?['Média','var(--amber)','rgba(242,165,22,.13)']:['Baixa','var(--muted)','var(--panel-2)']);
+  $('#listNaoProg').innerHTML=(np.length?`<div class="prio-nota">Pontuação = velocidade × urgência × praticidade (1 = melhor). Quanto menor, mais prioritário.</div>`:'')+(np.map(n=>{
+    const [lbl,cor,bg]=nivel(_p(n));
     const det=`vel. ${fmt(n.velocidade)} · urg. ${fmt(n.urgencia)} · prat. ${fmt(n.praticidade)}`;
     return `<div class="row">
     <div class="chk" onclick="resolverNP(${n.id})" title="Marcar como resolvido">✓</div>
@@ -522,10 +524,10 @@ function abrirNaoProg(){
   modalForm('Nova melhoria/conserto',`
     <div class="fg"><label>Descrição</label><input id="f_t"></div>
     <div class="frow">
-      <div class="fg"><label>Velocidade (1-5)</label><input id="f_v" type="number" min="1" max="5" value="3"></div>
-      <div class="fg"><label>Urgência (1-5)</label><input id="f_u" type="number" min="1" max="5" value="3"></div>
+      <div class="fg"><label>Velocidade (1 = rápido, 5 = demorado)</label><input id="f_v" type="number" min="1" max="5" value="3"></div>
+      <div class="fg"><label>Urgência (1 = urgente, 5 = pode esperar)</label><input id="f_u" type="number" min="1" max="5" value="3"></div>
     </div>
-    <div class="fg"><label>Praticidade (1-5)</label><input id="f_p" type="number" min="1" max="5" value="3"></div>
+    <div class="fg"><label>Praticidade (1 = fácil, 5 = trabalhoso)</label><input id="f_p" type="number" min="1" max="5" value="3"></div>
     <div class="fg"><label>Observação</label><input id="f_o"></div>`,
     async()=>{await call('add_nao_prog',{tarefa:$('#f_t').value,velocidade:$('#f_v').value,
       urgencia:$('#f_u').value,praticidade:$('#f_p').value,obs:$('#f_o').value});fecharModal();await recarregar()});
