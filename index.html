@@ -103,6 +103,12 @@
 
   <!-- REFERÊNCIA -->
   <section class="view" id="v-ref">
+    <div class="filtro-bar ref-modo">
+      <button class="filtro-btn on" data-m="ref" onclick="setModoRef('ref')">📘 Referência</button>
+      <button class="filtro-btn" data-m="diag" onclick="setModoRef('diag')">🔍 Diagnóstico de fuga</button>
+    </div>
+    <div id="diagFuga" style="display:none"></div>
+    <div id="refConteudo">
     <div class="shead"><h2>Fusíveis — Painel <span class="pill">SB e SC</span></h2></div>
     <img class="ref-img" id="imgFusPainel" alt="Fusíveis do painel">
     <table class="reftab" id="refPainel"></table>
@@ -115,6 +121,7 @@
     <div class="shead"><h2>Relés — Porta-luvas (direito)</h2></div>
     <img class="ref-img" id="imgReleDir" alt="Relés lado direito">
     <table class="reftab" id="tabReleDir"></table>
+    </div>
   </section>
 
   <!-- CARROCERIA -->

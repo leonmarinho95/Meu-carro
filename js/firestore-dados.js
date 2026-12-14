@@ -388,6 +388,17 @@ async function escreverFirestore(acao, b) {
       return { ok: true };
     }
 
+    case "set_fusivel": {
+      // Diagnóstico de fuga: guardado na coleção checklist (chave "fus_...").
+      await _db.collection("checklist").doc(String(b.chave)).set({
+        chave: b.chave,
+        estado: b.estado || null,          // "sem" | "com" | null
+        mv: _num(b.mv),
+        data: b.estado || _num(b.mv) !== null ? (b.data || _hojeISO()) : null
+      }, { merge: true });
+      return { ok: true };
+    }
+
     case "add_compra": {
       var cpid = await _proxId("compras");
       await _db.collection("compras").doc(String(cpid)).set({
