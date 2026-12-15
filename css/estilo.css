@@ -339,3 +339,17 @@ body.pronto .setup{display:none}
 .fus-b.on-com{background:var(--red);border-color:var(--red);color:#fff}
 .fus-b.on-alvo{background:var(--red);border-color:#fff;color:#fff}
 .fus-b.alvo:not(.on-alvo){opacity:.55}
+/* fusível que não existe no carro */
+.slot.s-ausente{border-color:rgba(255,255,255,.25);border-style:dashed;background:repeating-linear-gradient(45deg,rgba(13,15,19,.82) 0 5px,rgba(13,15,19,.55) 5px 10px)}
+.slot.s-ausente span{text-decoration:line-through;color:var(--faint)}
+.fus.fus-ausente{border-left-color:var(--faint);border-left-style:dashed;opacity:.4}
+.fus.fus-ausente .fus-desc{text-decoration:line-through}
+.fus-b.on-ausente{background:var(--panel-2);border-style:dashed;color:var(--muted)}
+.fc-b.on-ausente{background:var(--panel-2);border-color:var(--muted);border-style:dashed;color:var(--ink)}
+.fus-card-acts{flex-wrap:wrap}
+.fus-card-acts .fc-b{min-width:calc(50% - 4px)}
+@media(min-width:620px){.fus-card-acts .fc-b{min-width:0}}
+.t-ausente{background:var(--panel-2);color:var(--faint);border:1px dashed var(--line)}
+.reftab tr.ref-ausente td{opacity:.45}
+.reftab tr.ref-ausente td:nth-child(3){text-decoration:line-through}
+.reftab tr.ref-ausente .t-ausente{text-decoration:none;display:inline-block}
