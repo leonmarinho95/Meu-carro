@@ -1,7 +1,7 @@
 :root{
   --bg:#14171c; --panel:#1c2128; --panel-2:#232a33; --line:#2e3742;
-  --ink:#e8edf2; --muted:#8b97a5; --faint:#5c6773;
-  --amber:#f2a516; --red:#e5484d; --green:#3fb950; --blue:#4493f8;
+  --ink:#e8edf2; --muted:#a0abb8; --faint:#8b97a6;
+  --amber:#f2a516; --red:#f0666b; --green:#3fb950; --blue:#4493f8;
   --accent:#f2a516;
   --r:14px;
 }
@@ -27,6 +27,24 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#181c2
 .sair{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);
   border-radius:10px;color:var(--muted);text-decoration:none;font-size:18px;flex-shrink:0}
 .sair:hover{color:var(--red);border-color:var(--red)}
+/* celular: tudo em uma linha só; o nome do carro encolhe com reticências */
+@media(max-width:520px){
+  .hwrap{flex-wrap:nowrap;gap:8px;padding:11px 14px}
+  .hwrap>div:first-child{flex:1 1 0;min-width:0}
+  .brand{font-size:20px;gap:7px}
+  .veic{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .odo{flex-shrink:0;margin-left:0;padding:6px 10px;gap:6px}
+  .odo .val{font-size:18px}
+  .sino{flex-shrink:0}
+}
+@media(max-width:350px){
+  .hwrap{gap:6px;padding:10px}
+  .brand{font-size:17px}
+  .brand .dot{display:none}
+  .odo{padding:6px 8px}
+  .odo label{letter-spacing:.04em}
+  .odo .val{font-size:16px}
+}
 
 main{max-width:880px;margin:0 auto;padding:20px 18px}
 
@@ -198,7 +216,7 @@ body.pronto .setup{display:none}
 /* ---------- sino de alertas ---------- */
 .sino{position:relative;background:transparent;border:none;font-size:20px;cursor:pointer;padding:4px 6px;line-height:1}
 .sino-badge{position:absolute;top:-2px;right:-2px;min-width:17px;height:17px;padding:0 4px;
-  border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:700;
+  border-radius:9px;background:var(--red);color:#14171c;font-size:10px;font-weight:700;
   display:flex;align-items:center;justify-content:center;line-height:1}
 /* ---------- lista de alertas no modal ---------- */
 .alerta-lista{display:flex;flex-direction:column;gap:14px;max-height:60vh;overflow-y:auto}
@@ -308,7 +326,7 @@ body.pronto .setup{display:none}
 .fus-card-acts{display:flex;gap:7px;margin-top:10px}
 .fc-b{flex:1;padding:9px 6px;border-radius:9px;border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--muted);background:var(--panel)}
 .fc-b.on-sem{background:var(--green);border-color:var(--green);color:#0d0f13}
-.fc-b.on-com{background:var(--red);border-color:var(--red);color:#fff}
+.fc-b.on-com{background:var(--red);border-color:var(--red);color:#14171c}
 .fc-b.on-alvo{background:#fff;border-color:#fff;color:var(--red)}
 
 /* lista */
@@ -336,8 +354,8 @@ body.pronto .setup{display:none}
 .fus-acts{display:flex;gap:5px;align-items:center;flex-shrink:0}
 .fus-b{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);font-weight:700;font-size:16px;color:var(--faint)}
 .fus-b.on-sem{background:var(--green);border-color:var(--green);color:#0d0f13}
-.fus-b.on-com{background:var(--red);border-color:var(--red);color:#fff}
-.fus-b.on-alvo{background:var(--red);border-color:#fff;color:#fff}
+.fus-b.on-com{background:var(--red);border-color:var(--red);color:#14171c}
+.fus-b.on-alvo{background:var(--red);border-color:#fff;color:#14171c}
 .fus-b.alvo:not(.on-alvo){opacity:.55}
 /* fusível que não existe no carro */
 .slot.s-ausente{border-color:rgba(255,255,255,.25);border-style:dashed;background:repeating-linear-gradient(45deg,rgba(13,15,19,.82) 0 5px,rgba(13,15,19,.55) 5px 10px)}

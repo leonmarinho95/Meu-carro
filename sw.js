@@ -4,7 +4,7 @@
    - Bibliotecas externas versionadas (Firebase, jsPDF, fontes): cache primeiro.
    - Chamadas ao Firestore/login NÃO passam por aqui: o próprio Firebase
      já guarda os dados offline. */
-const VERSAO = 'garagem-v5';
+const VERSAO = 'garagem-v6';
 const SHELL = [
   './', './index.html', './manifest.json',
   './css/estilo.css',
@@ -19,10 +19,12 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
+// Apaga só as versões antigas DESTE app. Os outros apps ficam no mesmo
+// endereço (github.io) e dividem o armazenamento: não mexer nos deles.
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k.startsWith('garagem-') && k !== VERSAO).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
